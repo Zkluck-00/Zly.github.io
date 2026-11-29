@@ -1,0 +1,38 @@
+package com.zly.sale;
+
+import com.zly.common.ApiException;
+import com.zly.product.*;
+import com.zly.user.UserAccount;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.*;
+
+@Service
+public class SaleService {
+    private final SaleRepository sales; private final ProductRepository products;
+    public SaleService(SaleRepository sales, ProductRepository products) { this.sales = sales; this.products = products; }
+    @Transactional public SaleDtos.View create(SaleDtos.CreateRequest request, UserAccount seller) {
+        Set<Long> seen = new HashSet<>(); Sale sale = new Sale(); sale.setSeller(seller);
+        sale.setCustomerName(request.customerName() == null || request.customerName().isBlank() ? null : request.customerName().trim());
+        BigDecimal total = BigDecimal.ZERO;
+        for (SaleDtos.ItemRequest line : request.items().stream().sorted(Comparator.comparing(SaleDtos.ItemRequest::productId)).toList()) {
+            if (!seen.add(line.productId())) throw new ApiException(HttpStatus.BAD_REQUEST, "DUPLICATE_PRODUCT", "Cada producto debe aparecer una sola vez en la venta.");
+            Product p = products.findLockedById(line.productId()).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "No se encontró uno de los productos."));
+            if (!p.isActive()) throw new ApiException(HttpStatus.CONFLICT, "PRODUCT_INACTIVE", "Uno de los productos ya no está disponible.");
+            if (p.getStock() < line.quantity()) throw new ApiException(HttpStatus.CONFLICT, "INSUFFICIENT_STOCK", "Existencias insuficientes para: " + p.getName());
+            p.setStock(p.getStock() - line.quantity());
+            BigDecimal subtotal = p.getPrice().multiply(BigDecimal.valueOf(line.quantity())).setScale(2, RoundingMode.HALF_UP);
+            SaleItem item = new SaleItem(); item.setProduct(p); item.setProductName(p.getName()); item.setQuantity(line.quantity()); item.setUnitPrice(p.getPrice()); item.setSubtotal(subtotal); sale.addItem(item);
+            total = total.add(subtotal);
+        }
+        sale.setTotal(total.setScale(2, RoundingMode.HALF_UP));
+        return SaleDtos.View.from(sales.save(sale));
+    }
+    @Transactional(readOnly = true) public List<SaleDtos.View> list(UserAccount current) {
+        List<Sale> list = "ADMIN".equals(current.getRole()) ? sales.findAllByOrderBySoldAtDesc() : sales.findBySeller_IdOrderBySoldAtDesc(current.getId());
+        return list.stream().map(SaleDtos.View::from).toList();
+    }
+}

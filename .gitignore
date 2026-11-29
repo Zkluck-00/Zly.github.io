@@ -1,0 +1,21 @@
+# Java / Maven
+**/target/
+*.class
+
+# Node / Angular
+**/node_modules/
+**/dist/
+**/.angular/
+**/public/zly-config.json
+**/.vercel/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
