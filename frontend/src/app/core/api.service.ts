@@ -1,0 +1,26 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { ConfigService } from './config.service';
+import { Dashboard, Product, Sale, UserView } from './models';
+
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private http = inject(HttpClient);
+  private config = inject(ConfigService);
+  private get base(): string { return this.config.apiUrl; }
+  login(email: string, password: string) { return this.http.post<{token: string; user: UserView}>(this.base + '/auth/login', { email, password }); }
+  me() { return this.http.get<UserView>(this.base + '/auth/me'); }
+  dashboard() { return this.http.get<Dashboard>(this.base + '/dashboard'); }
+  products(q = '', all = false) {
+    let params = new HttpParams().set('all', all);
+    if (q.trim()) params = params.set('q', q.trim());
+    return this.http.get<Product[]>(this.base + '/products', { params });
+  }
+  createProduct(body: Partial<Product>) { return this.http.post<Product>(this.base + '/products', body); }
+  updateProduct(id: number, body: Partial<Product>) { return this.http.put<Product>(this.base + '/products/' + id, body); }
+  deactivateProduct(id: number) { return this.http.delete<void>(this.base + '/products/' + id); }
+  sales() { return this.http.get<Sale[]>(this.base + '/sales'); }
+  createSale(body: {customerName: string; items: {productId: number; quantity: number}[]}) { return this.http.post<Sale>(this.base + '/sales', body); }
+  users() { return this.http.get<UserView[]>(this.base + '/users'); }
+  createSeller(body: {name: string; email: string; password: string}) { return this.http.post<UserView>(this.base + '/users', body); }
+}

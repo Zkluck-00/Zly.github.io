@@ -1,0 +1,18 @@
+package com.zly.sale;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+public final class SaleDtos {
+    private SaleDtos() {}
+    public record ItemRequest(@NotNull @Positive Long productId, @Min(1) @Max(10000) int quantity) {}
+    public record CreateRequest(@Size(max = 140) String customerName, @NotEmpty @Size(max = 100) List<@Valid ItemRequest> items) {}
+    public record ItemView(Long productId, String productName, int quantity, BigDecimal unitPrice, BigDecimal subtotal) {}
+    public record View(Long id, Instant soldAt, String customerName, String sellerName, String sellerEmail, BigDecimal total, List<ItemView> items) {
+        public static View from(Sale s) { return new View(s.getId(), s.getSoldAt(), s.getCustomerName(), s.getSeller().getName(), s.getSeller().getEmail(), s.getTotal(), s.getItems().stream().map(i -> new ItemView(i.getProduct().getId(), i.getProductName(), i.getQuantity(), i.getUnitPrice(), i.getSubtotal())).toList()); }
+    }
+    public record Dashboard(long products, long lowStock, long sales, BigDecimal revenue) {}
+}
