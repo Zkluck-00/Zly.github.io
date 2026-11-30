@@ -15,8 +15,12 @@ public class SaleService {
     private final SaleRepository sales; private final ProductRepository products;
     public SaleService(SaleRepository sales, ProductRepository products) { this.sales = sales; this.products = products; }
     @Transactional public SaleDtos.View create(SaleDtos.CreateRequest request, UserAccount seller) {
+        validateCustomerDocument(request);
         Set<Long> seen = new HashSet<>(); Sale sale = new Sale(); sale.setSeller(seller);
         sale.setCustomerName(request.customerName() == null || request.customerName().isBlank() ? null : request.customerName().trim());
+        sale.setCustomerDocumentType(request.customerDocumentType());
+        sale.setCustomerDocumentNumber(request.customerDocumentNumber() == null || request.customerDocumentNumber().isBlank() ? null : request.customerDocumentNumber().trim());
+        sale.setPaymentMethod(request.paymentMethod()); sale.setPaymentConfirmed(true);
         BigDecimal total = BigDecimal.ZERO;
         for (SaleDtos.ItemRequest line : request.items().stream().sorted(Comparator.comparing(SaleDtos.ItemRequest::productId)).toList()) {
             if (!seen.add(line.productId())) throw new ApiException(HttpStatus.BAD_REQUEST, "DUPLICATE_PRODUCT", "Cada producto debe aparecer una sola vez en la venta.");
@@ -30,6 +34,13 @@ public class SaleService {
         }
         sale.setTotal(total.setScale(2, RoundingMode.HALF_UP));
         return SaleDtos.View.from(sales.save(sale));
+    }
+    private void validateCustomerDocument(SaleDtos.CreateRequest request) {
+        String number = request.customerDocumentNumber() == null ? "" : request.customerDocumentNumber().trim();
+        if (request.customerDocumentType() == null && !number.isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "DOCUMENT_TYPE_REQUIRED", "Selecciona DNI o RUC para el número de documento.");
+        if (request.customerDocumentType() == null) return;
+        int requiredLength = request.customerDocumentType() == CustomerDocumentType.DNI ? 8 : 11;
+        if (!number.matches("\\d{" + requiredLength + "}")) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_CUSTOMER_DOCUMENT", "El " + request.customerDocumentType() + " debe tener " + requiredLength + " dígitos.");
     }
     @Transactional(readOnly = true) public List<SaleDtos.View> list(UserAccount current) {
         List<Sale> list = "ADMIN".equals(current.getRole()) ? sales.findAllByOrderBySoldAtDesc() : sales.findBySeller_IdOrderBySoldAtDesc(current.getId());

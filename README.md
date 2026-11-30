@@ -4,9 +4,9 @@ Proyecto de aprendizaje full stack con Angular, Spring Boot, PostgreSQL/Neon y d
 
 ## Funcionalidades
 
-- **Admin:** administra productos y existencias, consulta ventas, revisa el resumen y crea cuentas de vendedores.
+- **Admin:** administra productos y existencias, consulta ventas, revisa el resumen, crea cuentas de vendedores, edita sus datos de acceso y habilita o deshabilita cuentas.
 - **Vendedor:** consulta el catálogo, registra ventas y consulta su propio historial y resumen.
-- **Ventas seguras:** el backend vuelve a comprobar el stock, toma el precio vigente desde la base de datos y descuenta existencias dentro de una transacción.
+- **Ventas seguras:** el backend vuelve a comprobar el stock, toma el precio vigente desde la base de datos y descuenta existencias dentro de una transacción. Registra DNI/RUC opcional y método de pago (efectivo, Yape, Plin, tarjeta, transferencia u otro), con confirmación manual de cobro.
 - **Validación:** formularios reactivos y validaciones visibles en Angular; Bean Validation y restricciones SQL en Spring/PostgreSQL.
 - **Autenticación:** inicio de sesión con token JWT, contraseñas BCrypt y autorización por rol.
 - **Interfaz:** Angular standalone, rutas, guards, interceptor HTTP, comunicación entre componentes por servicios, formularios reactivos y estilos Sass.
@@ -31,7 +31,7 @@ Zly/
 ## 1. Crear la base en Neon
 
 1. Crea un proyecto y una base de datos en Neon.
-2. Abre **SQL Editor**, selecciona la base de datos y ejecuta el contenido de `database/01_schema.sql`.
+2. Si es una base nueva, ejecuta `database/01_schema.sql`. Si ya tienes desplegada la versión anterior de Zly, ejecuta solamente `database/02_migrate_seller_access_and_sales_payment.sql` antes de desplegar esta versión; no vuelvas a crear el esquema.
 3. En **Connect**, usa **Parameters only** y guarda estos valores: host, puerto, nombre de base, usuario y contraseña. Zly construye la dirección JDBC con estos parámetros; no se requiere pegar una cadena de conexión completa.
 4. Para Neon usa `DB_SSLMODE=require`. Conserva usuario y contraseña como secretos.
 
@@ -93,10 +93,10 @@ npm start
 Angular estará en `http://localhost:4200`. El script genera `public/zly-config.json` con la API local por defecto. Para usar otra API durante una compilación local:
 
 ```bash
-NG_APP_API_URL='https://tu-api.onrender.com/api' NG_APP_CURRENCY='MXN' npm run build
+NG_APP_API_URL='https://tu-api.onrender.com/api' NG_APP_CURRENCY='PEN' npm run build
 ```
 
-La URL debe incluir `/api`. La moneda inicial es MXN. Si tu negocio usa otra, define `NG_APP_CURRENCY` (código ISO 4217 de tres letras, por ejemplo `COP` o `USD`) en Vercel antes de desplegar; para local, anteponla al comando `npm run build`.
+La URL debe incluir `/api`. La moneda inicial es PEN (sol peruano). Si tu negocio usa otra, define `NG_APP_CURRENCY` (código ISO 4217 de tres letras, por ejemplo `USD`) en Vercel antes de desplegar; para local, anteponla al comando `npm run build`.
 
 ## 4. Subir el proyecto a GitHub
 
@@ -173,8 +173,10 @@ Al cambiar `NG_APP_API_URL`, genera un nuevo build y despliegue para que la conf
 | `GET` | `/api/dashboard` | Admin/Vendedor | Resumen; el vendedor ve sus cifras |
 | `GET` | `/api/products` | Admin/Vendedor | Catálogo (admin puede solicitar inactivos) |
 | `POST` / `PUT` / `DELETE` | `/api/products` | Admin | Crear, editar y desactivar productos |
-| `GET` / `POST` | `/api/sales` | Admin/Vendedor | Consultar ventas / registrar una venta |
+| `GET` / `POST` | `/api/sales` | Admin/Vendedor | Consultar ventas / registrar venta con documento y método de pago |
 | `GET` / `POST` | `/api/users` | Admin | Listar vendedores / crear vendedor |
+| `PUT` | `/api/users/{id}` | Admin | Editar nombre, correo y contraseña opcional |
+| `PATCH` | `/api/users/{id}/enabled` | Admin | Habilitar o deshabilitar vendedor |
 
 La API devuelve errores JSON con código y, para validaciones, errores por campo.
 

@@ -13,11 +13,19 @@ public class Sale {
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "seller_id", nullable = false) private UserAccount seller;
     @Column(name = "sold_at", nullable = false, updatable = false) private Instant soldAt;
     @Column(name = "customer_name", length = 140) private String customerName;
+    @Enumerated(EnumType.STRING) @Column(name = "customer_document_type", length = 10) private CustomerDocumentType customerDocumentType;
+    @Column(name = "customer_document_number", length = 20) private String customerDocumentNumber;
+    @Enumerated(EnumType.STRING) @Column(name = "payment_method", nullable = false, length = 30) private PaymentMethod paymentMethod;
+    @Column(name = "payment_confirmed", nullable = false) private boolean paymentConfirmed = true;
     @Column(nullable = false, precision = 12, scale = 2) private BigDecimal total;
     @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true) private List<SaleItem> items = new ArrayList<>();
     @PrePersist void created() { if (soldAt == null) soldAt = Instant.now(); }
     public void addItem(SaleItem item) { items.add(item); item.setSale(this); }
     public Long getId() { return id; } public UserAccount getSeller() { return seller; } public void setSeller(UserAccount seller) { this.seller = seller; }
     public Instant getSoldAt() { return soldAt; } public String getCustomerName() { return customerName; } public void setCustomerName(String name) { this.customerName = name; }
+    public CustomerDocumentType getCustomerDocumentType() { return customerDocumentType; } public void setCustomerDocumentType(CustomerDocumentType type) { this.customerDocumentType = type; }
+    public String getCustomerDocumentNumber() { return customerDocumentNumber; } public void setCustomerDocumentNumber(String number) { this.customerDocumentNumber = number; }
+    public PaymentMethod getPaymentMethod() { return paymentMethod; } public void setPaymentMethod(PaymentMethod method) { this.paymentMethod = method; }
+    public boolean isPaymentConfirmed() { return paymentConfirmed; } public void setPaymentConfirmed(boolean confirmed) { this.paymentConfirmed = confirmed; }
     public BigDecimal getTotal() { return total; } public void setTotal(BigDecimal total) { this.total = total; } public List<SaleItem> getItems() { return items; }
 }

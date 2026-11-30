@@ -19,13 +19,14 @@ import { AuthService } from '../core/auth.service';
       <div class="sidebar-bottom"><span class="status-dot"></span> Sistema conectado</div>
     </aside>
     <main class="main-area">
-      <header class="topbar"><div class="crumb">Zly <span>/</span> <strong>{{ pageTitle }}</strong></div><div class="profile"><div class="avatar">{{ initials }}</div><div><strong>{{ auth.user()?.name }}</strong><small>{{ auth.isAdmin ? 'Administrador' : 'Vendedor' }}</small></div><button class="logout" type="button" aria-label="Cerrar sesión" (click)="auth.logout()">↗</button></div></header>
+      <header class="topbar"><div class="crumb">Zly <span>/</span> <strong>{{ pageTitle }}</strong></div><div class="profile"><div class="avatar">{{ initials }}</div><div><strong>{{ auth.user()?.name }}</strong><small>{{ auth.isAdmin ? 'Administrador' : 'Vendedor' }}</small></div><button class="button button-quiet logout" type="button" (click)="confirmLogout()">Salir</button></div></header>
       <section class="content"><router-outlet /></section>
     </main>
   </div>`
 })
 export class ShellComponent {
   auth = inject(AuthService);
+  confirmLogout(): void { if (window.confirm('¿Seguro que quieres cerrar sesión?')) this.auth.logout(); }
   get initials(): string { return (this.auth.user()?.name || 'Z').split(' ').slice(0, 2).map(s => s[0]).join('').toUpperCase(); }
   get pageTitle(): string { const path = location.pathname; return path.includes('/products') ? 'Productos' : path.includes('/team') ? 'Vendedores' : path.includes('/sales/new') ? 'Nueva venta' : path.includes('/sales') ? 'Ventas' : 'Resumen'; }
 }

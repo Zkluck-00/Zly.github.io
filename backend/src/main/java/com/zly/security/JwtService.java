@@ -30,7 +30,7 @@ public class JwtService {
         try {
             String header = encode(mapper.writeValueAsBytes(Map.of("alg", "HS256", "typ", "JWT")));
             String payload = encode(mapper.writeValueAsBytes(Map.of("sub", user.getEmail(), "uid", user.getId(), "role",
-                    user.getRole(), "exp", Instant.now().plusMillis(expirationMs).getEpochSecond())));
+                    user.getRole(), "ver", user.getTokenVersion(), "exp", Instant.now().plusMillis(expirationMs).getEpochSecond())));
             String unsigned = header + "." + payload;
             return unsigned + "." + sign(unsigned);
         } catch (Exception e) {

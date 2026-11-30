@@ -20,11 +20,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ") && SecurityContextHolder.getContext().getAuthentication() == null) {
             Map<String, Object> claims = jwt.verify(header.substring(7));
-            if (claims != null && claims.get("sub") != null) {
-                users.findByEmailIgnoreCase(claims.get("sub").toString()).filter(UserAccount::isEnabled).ifPresent(user -> {
-                    var auth = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
-                    SecurityContextHolder.getContext().setAuthentication(auth);
-                });
+            if (claims != null && claims.get("sub") != null && claims.get("ver") instanceof Number tokenVersion) {
+                users.findByEmailIgnoreCase(claims.get("sub").toString())
+                        .filter(UserAccount::isEnabled)
+                        .filter(user -> user.getTokenVersion() == tokenVersion.intValue())
+                        .ifPresent(user -> {
+                            var auth = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+                            SecurityContextHolder.getContext().setAuthentication(auth);
+                        });
             }
         }
         chain.doFilter(request, response);
