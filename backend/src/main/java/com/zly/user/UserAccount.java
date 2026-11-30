@@ -23,6 +23,8 @@ public class UserAccount implements UserDetails {
     private String role;
     @Column(nullable = false)
     private boolean enabled = true;
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -38,6 +40,8 @@ public class UserAccount implements UserDetails {
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    public int getTokenVersion() { return tokenVersion; }
+    public void setTokenVersion(int tokenVersion) { this.tokenVersion = tokenVersion; }
     public Instant getCreatedAt() { return createdAt; }
     @Override public Collection<? extends GrantedAuthority> getAuthorities() { return List.of(new SimpleGrantedAuthority("ROLE_" + role)); }
     @Override public String getUsername() { return email; }

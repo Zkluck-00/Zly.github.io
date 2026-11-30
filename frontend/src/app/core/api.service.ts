@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { ConfigService } from './config.service';
-import { Dashboard, Product, Sale, UserView } from './models';
+import { Dashboard, PaymentMethod, Product, Sale, UserView, CustomerDocumentType } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -20,7 +20,9 @@ export class ApiService {
   updateProduct(id: number, body: Partial<Product>) { return this.http.put<Product>(this.base + '/products/' + id, body); }
   deactivateProduct(id: number) { return this.http.delete<void>(this.base + '/products/' + id); }
   sales() { return this.http.get<Sale[]>(this.base + '/sales'); }
-  createSale(body: {customerName: string; items: {productId: number; quantity: number}[]}) { return this.http.post<Sale>(this.base + '/sales', body); }
+  createSale(body: {customerName: string | null; customerDocumentType: CustomerDocumentType | null; customerDocumentNumber: string | null; paymentMethod: PaymentMethod; paymentConfirmed: boolean; items: {productId: number; quantity: number}[]}) { return this.http.post<Sale>(this.base + '/sales', body); }
   users() { return this.http.get<UserView[]>(this.base + '/users'); }
   createSeller(body: {name: string; email: string; password: string}) { return this.http.post<UserView>(this.base + '/users', body); }
+  updateSeller(id: number, body: {name: string; email: string; password: string | null}) { return this.http.put<UserView>(this.base + '/users/' + id, body); }
+  setSellerEnabled(id: number, enabled: boolean) { return this.http.patch<UserView>(this.base + '/users/' + id + '/enabled', {enabled}); }
 }

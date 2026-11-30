@@ -21,4 +21,26 @@ public class UserController {
         UserAccount user = new UserAccount(); user.setName(request.name().trim()); user.setEmail(email); user.setPasswordHash(encoder.encode(request.password())); user.setRole("SELLER"); user.setEnabled(true);
         return UserDtos.View.from(users.save(user));
     }
+    @PutMapping("/{id}") public UserDtos.View updateSeller(@PathVariable Long id, @Valid @RequestBody UserDtos.UpdateSellerRequest request) {
+        UserAccount user = findSeller(id); String email = request.email().trim().toLowerCase();
+        if (users.existsByEmailIgnoreCaseAndIdNot(email, id)) throw new ApiException(HttpStatus.CONFLICT, "EMAIL_EXISTS", "Ya existe una cuenta con ese correo.");
+        boolean credentialsChanged = !user.getEmail().equalsIgnoreCase(email);
+        user.setName(request.name().trim()); user.setEmail(email);
+        if (request.password() != null && !request.password().isBlank()) {
+            if (request.password().length() < 10) throw new ApiException(HttpStatus.BAD_REQUEST, "PASSWORD_TOO_SHORT", "La nueva contraseña debe tener al menos 10 caracteres.");
+            user.setPasswordHash(encoder.encode(request.password())); credentialsChanged = true;
+        }
+        if (credentialsChanged) user.setTokenVersion(user.getTokenVersion() + 1);
+        return UserDtos.View.from(users.save(user));
+    }
+    @PatchMapping("/{id}/enabled") public UserDtos.View setEnabled(@PathVariable Long id, @Valid @RequestBody UserDtos.EnabledRequest request) {
+        UserAccount user = findSeller(id);
+        if (user.isEnabled() != request.enabled()) { user.setEnabled(request.enabled()); user.setTokenVersion(user.getTokenVersion() + 1); }
+        return UserDtos.View.from(users.save(user));
+    }
+    private UserAccount findSeller(Long id) {
+        UserAccount user = users.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "SELLER_NOT_FOUND", "No se encontró el vendedor."));
+        if (!"SELLER".equals(user.getRole())) throw new ApiException(HttpStatus.NOT_FOUND, "SELLER_NOT_FOUND", "No se encontró el vendedor.");
+        return user;
+    }
 }

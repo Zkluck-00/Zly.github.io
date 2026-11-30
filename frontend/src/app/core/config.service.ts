@@ -4,7 +4,7 @@ interface RuntimeConfig { apiUrl?: string; currencyCode?: string; }
 @Injectable({ providedIn: 'root' })
 export class ConfigService {
   apiUrl = 'http://localhost:8080/api';
-  currencyCode = 'MXN';
+  currencyCode = 'PEN';
   async load(): Promise<void> {
     try {
       const response = await fetch('/zly-config.json', { cache: 'no-store' });
