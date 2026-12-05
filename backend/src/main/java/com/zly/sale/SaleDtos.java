@@ -24,5 +24,6 @@ public final class SaleDtos {
                 s.getTotal(), s.getItems().stream().map(i -> new ItemView(i.getProduct().getId(), i.getProductName(), i.getQuantity(), i.getUnitPrice(), i.getSubtotal())).toList(),
                 s.getPayments().stream().map(p -> new PaymentView(p.getPaymentMethod(), p.getAmount())).toList()); }
     }
-    public record Dashboard(long products, long lowStock, long sales, BigDecimal revenue) {}
+    public record Dashboard(long products, long lowStock, long sales, BigDecimal revenue, long salesToday,
+            BigDecimal revenueToday, long salesThisMonth, BigDecimal revenueThisMonth, BigDecimal averageTicketToday) {}
 }

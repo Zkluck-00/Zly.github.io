@@ -16,6 +16,12 @@ public class Product {
     @Column(nullable = false) private int stock;
     @Column(nullable = false) private boolean active = true;
     @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt;
+    @Column(length = 80) private String brand;
+    @Column(name = "unit_name", nullable = false, length = 30) private String unit = "Unidad";
+    @Column(name = "cost_price", precision = 12, scale = 2) private BigDecimal costPrice;
+    @Column(name = "minimum_stock", nullable = false) private int minimumStock;
+    @Column(length = 80) private String barcode;
+    @Column(name = "supplier_name", length = 140) private String supplierName;
     @PrePersist void created() { if (createdAt == null) createdAt = Instant.now(); }
     public Long getId() { return id; } public void setId(Long id) { this.id = id; }
     public String getSku() { return sku; } public void setSku(String sku) { this.sku = sku; }
@@ -26,4 +32,10 @@ public class Product {
     public int getStock() { return stock; } public void setStock(int stock) { this.stock = stock; }
     public boolean isActive() { return active; } public void setActive(boolean active) { this.active = active; }
     public Instant getCreatedAt() { return createdAt; }
+    public String getBrand() { return brand; } public void setBrand(String brand) { this.brand = brand; }
+    public String getUnit() { return unit; } public void setUnit(String unit) { this.unit = unit; }
+    public BigDecimal getCostPrice() { return costPrice; } public void setCostPrice(BigDecimal costPrice) { this.costPrice = costPrice; }
+    public int getMinimumStock() { return minimumStock; } public void setMinimumStock(int minimumStock) { this.minimumStock = minimumStock; }
+    public String getBarcode() { return barcode; } public void setBarcode(String barcode) { this.barcode = barcode; }
+    public String getSupplierName() { return supplierName; } public void setSupplierName(String supplierName) { this.supplierName = supplierName; }
 }

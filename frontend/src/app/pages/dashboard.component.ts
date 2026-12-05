@@ -10,10 +10,12 @@ import { Dashboard, Sale } from '../core/models';
   <div class="page-heading"><div><span class="eyebrow">VISTA GENERAL · ZLY</span><h1>Resumen</h1><p class="muted">Hola, {{auth.user()?.name}}. Aquí está el movimiento de tu ferretería.</p></div><a class="button button-primary" routerLink="/app/sales/new"><span>＋</span> Registrar venta</a></div>
   @if(error){<div class="error-banner">{{error}}</div>}
   <div class="stat-grid">
-    <article class="stat-card"><div class="stat-icon green">▦</div><div class="stat-label">Productos activos</div><strong>{{stats?.products ?? '—'}}</strong><small>En catálogo</small></article>
+    <article class="stat-card"><div class="stat-icon blue">◷</div><div class="stat-label">Ventas de hoy</div><strong>{{stats?.salesToday ?? '—'}}</strong><small>Operaciones registradas</small></article>
+    <article class="stat-card"><div class="stat-icon green">S/</div><div class="stat-label">Ingresos de hoy</div><strong>{{(stats?.revenueToday ?? 0) | money}}</strong><small>Pagos registrados</small></article>
+    <article class="stat-card"><div class="stat-icon violet">↗</div><div class="stat-label">Ticket promedio de hoy</div><strong>{{(stats?.averageTicketToday ?? 0) | money}}</strong><small>Venta promedio</small></article>
+    <article class="stat-card"><div class="stat-icon amber">▦</div><div class="stat-label">Productos activos</div><strong>{{stats?.products ?? '—'}}</strong><small>En catálogo</small></article>
     <article class="stat-card"><div class="stat-icon amber">⚑</div><div class="stat-label">Stock bajo</div><strong>{{stats?.lowStock ?? '—'}}</strong><small>5 unidades o menos</small></article>
-    <article class="stat-card"><div class="stat-icon blue">◷</div><div class="stat-label">Ventas registradas</div><strong>{{stats?.sales ?? '—'}}</strong><small>Acumulado histórico</small></article>
-    <article class="stat-card"><div class="stat-icon violet">$</div><div class="stat-label">Ingresos acumulados</div><strong>{{(stats?.revenue ?? 0) | money}}</strong><small>Ventas completadas</small></article>
+    <article class="stat-card"><div class="stat-icon blue">◷</div><div class="stat-label">Ventas del mes</div><strong>{{stats?.salesThisMonth ?? '—'}}</strong><small>{{(stats?.revenueThisMonth ?? 0) | money}} en ingresos</small></article>
   </div>
   <div class="dashboard-lower"><section class="panel analytics-panel"><div class="panel-heading"><div><h2>Actividad de ventas</h2><p class="muted">Importe por día · últimos siete días</p></div><span class="chart-tag">7 DÍAS</span></div>
     <div class="mini-chart">@for(day of weekBars;track day.label){<div class="chart-column"><div class="chart-value">{{day.amount|money}}</div><div class="chart-track"><span [style.height.%]="day.height"></span></div><small>{{day.label}}</small></div>}</div>

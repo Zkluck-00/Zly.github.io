@@ -17,6 +17,7 @@ export class ApiService {
     return this.http.get<Product[]>(this.base + '/products', { params });
   }
   createProduct(body: Partial<Product>) { return this.http.post<Product>(this.base + '/products', body); }
+  suggestSku() { return this.http.get<{sku:string}>(this.base + '/products/next-sku'); }
   updateProduct(id: number, body: Partial<Product>) { return this.http.put<Product>(this.base + '/products/' + id, body); }
   deactivateProduct(id: number) { return this.http.delete<void>(this.base + '/products/' + id); }
   sales() { return this.http.get<Sale[]>(this.base + '/sales'); }
