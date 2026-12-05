@@ -19,8 +19,11 @@ public class Sale {
     @Column(name = "payment_confirmed", nullable = false) private boolean paymentConfirmed = true;
     @Column(nullable = false, precision = 12, scale = 2) private BigDecimal total;
     @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true) private List<SaleItem> items = new ArrayList<>();
+    @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC") private List<SalePayment> payments = new ArrayList<>();
     @PrePersist void created() { if (soldAt == null) soldAt = Instant.now(); }
     public void addItem(SaleItem item) { items.add(item); item.setSale(this); }
+    public void addPayment(SalePayment payment) { payments.add(payment); payment.setSale(this); }
     public Long getId() { return id; } public UserAccount getSeller() { return seller; } public void setSeller(UserAccount seller) { this.seller = seller; }
     public Instant getSoldAt() { return soldAt; } public String getCustomerName() { return customerName; } public void setCustomerName(String name) { this.customerName = name; }
     public CustomerDocumentType getCustomerDocumentType() { return customerDocumentType; } public void setCustomerDocumentType(CustomerDocumentType type) { this.customerDocumentType = type; }
@@ -28,4 +31,5 @@ public class Sale {
     public PaymentMethod getPaymentMethod() { return paymentMethod; } public void setPaymentMethod(PaymentMethod method) { this.paymentMethod = method; }
     public boolean isPaymentConfirmed() { return paymentConfirmed; } public void setPaymentConfirmed(boolean confirmed) { this.paymentConfirmed = confirmed; }
     public BigDecimal getTotal() { return total; } public void setTotal(BigDecimal total) { this.total = total; } public List<SaleItem> getItems() { return items; }
+    public List<SalePayment> getPayments() { return payments; }
 }
