@@ -1,34 +1,45 @@
 # Zly · Sistema de ventas para ferretería
 
-Proyecto de aprendizaje full stack con Angular, Spring Boot, PostgreSQL/Neon y despliegue en Vercel + Render. Incluye control de acceso por roles, inventario, punto de venta, historial y administración de vendedores.
+Aplicación full stack con Angular, Spring Boot, PostgreSQL/Neon y despliegue en Vercel y Render.
 
 ## Funcionalidades
 
-- **Admin:** administra productos y existencias, consulta ventas, revisa el resumen, crea cuentas de vendedores, edita sus datos de acceso y habilita o deshabilita cuentas.
-- **Vendedor:** consulta el catálogo, registra ventas y consulta su propio historial y resumen.
-- **Ventas seguras:** el backend vuelve a comprobar el stock, toma el precio vigente desde la base de datos y descuenta existencias dentro de una transacción. Registra DNI/RUC opcional y permite dividir el pago entre hasta seis métodos (efectivo, Yape, Plin, tarjeta, transferencia u otro), validando que los importes sumen exactamente el total.
-- **Comprobante:** el historial permite abrir e imprimir un comprobante con artículos, cliente, total y desglose de pagos.
-- **Dashboard:** resumen de inventario e ingresos, actividad de ventas de los últimos siete días y ventas recientes.
-- **Validación:** formularios reactivos y validaciones visibles en Angular; Bean Validation y restricciones SQL en Spring/PostgreSQL.
-- **Autenticación:** inicio de sesión con token JWT, contraseñas BCrypt y autorización por rol.
-- **Interfaz:** Angular standalone, rutas, guards, interceptor HTTP, comunicación entre componentes por servicios, formularios reactivos y estilos Sass.
+- **Administración:** dashboard con ventas e ingresos del día y del mes, ticket promedio, catálogo, alertas de stock, historial de ventas, usuarios y actividad reciente.
+- **Punto de venta:** búsqueda de productos, carrito, datos opcionales del cliente y pagos combinados de hasta seis métodos.
+- **Alta rápida de productos:** disponible en el Punto de Venta; incluye sugerencia de SKU, unidad, marca, precio de compra, stock mínimo, código de barras y proveedor.
+- **SKU:** sugerencia secuencial en el backend, normalización y comprobación de duplicados; la base de datos mantiene la restricción de unicidad.
+- **Ventas seguras:** el backend vuelve a comprobar stock y precios y registra la venta dentro de una transacción. La suma de pagos debe coincidir exactamente con el total.
+- **Comprobante interno:** vista A4 para imprimir o guardar como PDF. Está identificado como representación interna, no como comprobante electrónico autorizado.
+- **Validación:** DNI de 8 dígitos, RUC de 11, campos obligatorios, importes y existencias validados en la interfaz y en Spring Boot.
+- **Acceso:** autenticación JWT, contraseñas BCrypt y roles ADMIN/SELLER.
 
 ## Estructura
 
 ```text
 Zly/
-├── backend/       API REST Spring Boot y Dockerfile
-├── frontend/      Aplicación Angular y configuración de Vercel
+├── backend/       API REST Spring Boot
+├── frontend/      Aplicación Angular
+└── database/      Migraciones PostgreSQL
+```
 
-## Actualizar una base de datos existente
+## Actualizar una base existente en Neon
 
-Antes de desplegar esta versión del backend, ejecuta `database/03_split_payments.sql` una sola vez en la base PostgreSQL de Neon. La migración crea la tabla de pagos y conserva las ventas existentes copiando su método e importe actuales. Después del cambio, vuelve a desplegar el backend y publica el frontend.
+Ejecuta en el editor SQL de Neon, en este orden y una sola vez:
 
-El backend mantiene compatibilidad con clientes anteriores que envían un solo `paymentMethod`; ese método se registra como un pago por el total de la venta. El formulario actual envía una lista de pagos y exige que su suma coincida exactamente con el total calculado por el servidor.
+1. `database/03_split_payments.sql` — crea el desglose de pagos y conserva el método e importe de ventas anteriores.
+2. `database/04_product_details_and_sku.sql` — agrega los campos comerciales, la secuencia de SKU y las restricciones correspondientes.
+
+Después, vuelve a desplegar el backend en Render y el frontend en Vercel. El backend usa `spring.jpa.hibernate.ddl-auto=validate`, por lo que debe aplicarse la migración antes de desplegar el código nuevo.
 
 ## Desarrollo local
 
 - Frontend: `cd frontend && npm install && npm run build`
 - Backend: `cd backend && mvn package`
 
-Configura las variables de entorno de PostgreSQL y las credenciales iniciales del administrador antes de iniciar Spring Boot.
+Configura las variables de entorno de PostgreSQL, JWT y la cuenta inicial de administrador antes de iniciar Spring Boot.
+
+## RENIEC y emisión tributaria
+
+El formulario valida el DNI/RUC y permite ingresar los datos manualmente. La consulta oficial de RENIEC para empresas requiere solicitar acceso; la información oficial consultada indica una tarifa por consulta, así que no se conectó una API gratuita no autorizada. Configura un proveedor aprobado antes de integrar una consulta en vivo.
+
+El comprobante imprimible es interno. Para emitir una boleta electrónica con validez tributaria, Zly debe incorporarse al sistema de emisión electrónica de SUNAT y cumplir sus condiciones técnicas y tributarias.
