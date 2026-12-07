@@ -15,6 +15,7 @@ export const routes: Routes = [
     { path: 'products', component: ProductsComponent },
     { path: 'sales', component: SalesComponent },
     { path: 'sales/new', component: NewSaleComponent },
+    { path: 'sales/:id/receipt', loadComponent: () => import('./receipt/receipt.component').then(m => m.ReceiptComponent) },
     { path: 'team', component: UsersComponent, canActivate: [adminGuard] }
   ]},
   { path: '', pathMatch: 'full', redirectTo: 'app' },

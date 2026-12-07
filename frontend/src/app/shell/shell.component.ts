@@ -28,5 +28,5 @@ export class ShellComponent {
   auth = inject(AuthService);
   confirmLogout(): void { if (window.confirm('¿Seguro que quieres cerrar sesión?')) this.auth.logout(); }
   get initials(): string { return (this.auth.user()?.name || 'Z').split(' ').slice(0, 2).map(s => s[0]).join('').toUpperCase(); }
-  get pageTitle(): string { const path = location.pathname; return path.includes('/products') ? 'Productos' : path.includes('/team') ? 'Vendedores' : path.includes('/sales/new') ? 'Nueva venta' : path.includes('/sales') ? 'Ventas' : 'Resumen'; }
+  get pageTitle(): string { const path = location.pathname; return path.includes('/products') ? 'Productos' : path.includes('/team') ? 'Vendedores' : path.includes('/sales/new') ? 'Nueva venta' : path.includes('/receipt') ? 'Comprobante' : path.includes('/sales') ? 'Ventas' : 'Resumen'; }
 }

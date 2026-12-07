@@ -2,6 +2,10 @@
 
 Aplicación full stack con Angular, Spring Boot, PostgreSQL/Neon y despliegue en Vercel y Render.
 
+## Actualización: comprobante profesional
+
+Esta entrega agrega la vista previa dentro de Zly, descarga directa en PDF, A4 y ticket térmico de 80 mm, folio de seis dígitos como mínimo, total en letras y datos comerciales configurables. **No requiere migraciones en Neon ni cambios en el backend de Render.** Consulta [la guía de instalación, configuración y pruebas](docs/COMPROBANTE_PROFESIONAL.md) y los [ejemplos PDF](docs/ejemplos/).
+
 ## Funcionalidades
 
 - **Administración:** dashboard con ventas e ingresos del día y del mes, ticket promedio, catálogo, alertas de stock, historial de ventas, usuarios y actividad reciente.
@@ -9,7 +13,7 @@ Aplicación full stack con Angular, Spring Boot, PostgreSQL/Neon y despliegue en
 - **Alta rápida de productos:** disponible en el Punto de Venta; incluye sugerencia de SKU, unidad, marca, precio de compra, stock mínimo, código de barras y proveedor.
 - **SKU:** sugerencia secuencial en el backend, normalización y comprobación de duplicados; la base de datos mantiene la restricción de unicidad.
 - **Ventas seguras:** el backend vuelve a comprobar stock y precios y registra la venta dentro de una transacción. La suma de pagos debe coincidir exactamente con el total.
-- **Comprobante interno:** vista A4 para imprimir o guardar como PDF. Está identificado como representación interna, no como comprobante electrónico autorizado.
+- **Comprobante interno:** vista previa A4 y 80 mm, descarga directa en PDF, impresión, folio correlativo derivado de la venta y total en letras. Está identificado como representación interna, no como comprobante electrónico autorizado.
 - **Validación:** DNI de 8 dígitos, RUC de 11, campos obligatorios, importes y existencias validados en la interfaz y en Spring Boot.
 - **Acceso:** autenticación JWT, contraseñas BCrypt y roles ADMIN/SELLER.
 
@@ -22,9 +26,9 @@ Zly/
 └── database/      Migraciones PostgreSQL
 ```
 
-## Actualizar una base existente en Neon
+## Actualizar una base existente en Neon (migraciones anteriores)
 
-Ejecuta en el editor SQL de Neon, en este orden y una sola vez:
+Para la actualización del comprobante no ejecutes SQL. Solo si tu base aún no tiene aplicadas las migraciones anteriores, ejecuta en el editor SQL de Neon, en este orden y una sola vez:
 
 1. `database/03_split_payments.sql` — crea el desglose de pagos y conserva el método e importe de ventas anteriores.
 2. `database/04_product_details_and_sku.sql` — agrega los campos comerciales, la secuencia de SKU y las restricciones correspondientes.
