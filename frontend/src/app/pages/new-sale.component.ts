@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
+import { receiptFolio } from '../receipt/receipt-format';
 import { CustomerDocumentType, PaymentMethod, Product, SalePayment } from '../core/models';
 
 interface CartLine { product: Product; quantity: number; }
@@ -60,5 +61,5 @@ export class NewSaleComponent {
  remove(line:CartLine){this.cart=this.cart.filter(x=>x!==line);}
  addPayment(){if(this.payments.length>=6)return;const used=new Set(this.payments.map(p=>p.paymentMethod));const methods:PaymentMethod[]=['CASH','YAPE','PLIN','CARD','BANK_TRANSFER','OTHER'];const paymentMethod=methods.find(m=>!used.has(m));if(paymentMethod)this.payments=[...this.payments,{paymentMethod,amount:this.remaining>0?this.remaining:null}];}
  removePayment(index:number){if(this.payments.length>1)this.payments=this.payments.filter((_,i)=>i!==index);}
- checkout(){if(!this.canCheckout)return;this.busy=true;this.error='';const payments=this.payments.map(p=>({paymentMethod:p.paymentMethod,amount:Number(p.amount)}));this.api.createSale({customerName:this.customerName.trim()||null,customerDocumentType:this.documentType,customerDocumentNumber:this.documentType?this.documentNumber:null,payments,paymentMethod:payments[0].paymentMethod,paymentConfirmed:this.paymentConfirmed,items:this.cart.map(x=>({productId:x.product.id,quantity:x.quantity}))}).subscribe({next:s=>{this.busy=false;this.ok='Venta ZL-'+s.id+' registrada correctamente.';setTimeout(()=>void this.router.navigateByUrl('/app/sales'),900);},error:e=>{this.busy=false;this.error=e?.error?.message||'No se pudo registrar la venta. Verifica las existencias y los importes.';this.load();}});}
+ checkout(){if(this.busy||!this.canCheckout)return;this.busy=true;this.error='';const payments=this.payments.map(p=>({paymentMethod:p.paymentMethod,amount:Number(p.amount)}));this.api.createSale({customerName:this.customerName.trim()||null,customerDocumentType:this.documentType,customerDocumentNumber:this.documentType?this.documentNumber:null,payments,paymentMethod:payments[0].paymentMethod,paymentConfirmed:this.paymentConfirmed,items:this.cart.map(x=>({productId:x.product.id,quantity:x.quantity}))}).subscribe({next:s=>{this.cart=[];this.paymentConfirmed=false;this.payments=[{paymentMethod:'CASH',amount:null}];this.customerName='';this.documentType=null;this.documentNumber='';this.paymentTouched=false;this.busy=false;this.ok='Venta '+receiptFolio(s.id)+' registrada correctamente.';void this.router.navigate(['/app/sales',s.id,'receipt']);},error:e=>{this.busy=false;this.error=e?.error?.message||'No se pudo registrar la venta. Verifica las existencias y los importes.';this.load();}});}
 }
