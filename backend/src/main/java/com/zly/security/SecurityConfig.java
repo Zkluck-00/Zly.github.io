@@ -1,6 +1,10 @@
 package com.zly.security;
 
 import org.springframework.context.annotation.*;
+import jakarta.servlet.DispatcherType;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zly.common.ApiError;
+import java.util.Map;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -28,12 +32,17 @@ public class SecurityConfig {
         cors.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type")); cors.setExposedHeaders(Arrays.asList("Authorization")); cors.setAllowCredentials(false);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource(); source.registerCorsConfiguration("/api/**", cors); return source;
     }
-    @Bean SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter) throws Exception {
+    @Bean SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter, ObjectMapper mapper) throws Exception {
         return http.csrf(c -> c.disable()).cors(Customizer.withDefaults()).sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(a -> a.requestMatchers("/api/auth/login", "/actuator/health", "/actuator/health/**").permitAll().requestMatchers(HttpMethod.OPTIONS, "/**").permitAll().anyRequest().authenticated())
+                .authorizeHttpRequests(a -> a.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll().requestMatchers("/api/auth/login", "/actuator/health", "/actuator/health/**").permitAll().requestMatchers(HttpMethod.OPTIONS, "/**").permitAll().anyRequest().authenticated())
                 .formLogin(f -> f.disable()).httpBasic(b -> b.disable())
-                .exceptionHandling(e -> e.authenticationEntryPoint((request, response, exception) -> response.sendError(401))
-                        .accessDeniedHandler((request, response, exception) -> response.sendError(403)))
+                .exceptionHandling(e -> e.authenticationEntryPoint((request, response, exception) -> {
+                    response.setStatus(401); response.setContentType("application/json");
+                    mapper.writeValue(response.getOutputStream(), ApiError.of(401,"SESSION_INVALID","La sesión venció o no es válida.",Map.of()));
+                }).accessDeniedHandler((request, response, exception) -> {
+                    response.setStatus(403); response.setContentType("application/json");
+                    mapper.writeValue(response.getOutputStream(), ApiError.of(403,"ACCESS_DENIED","No tienes permiso para realizar esta operación.",Map.of()));
+                }))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class).build();
     }
 }

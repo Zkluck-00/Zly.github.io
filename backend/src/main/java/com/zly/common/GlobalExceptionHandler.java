@@ -9,6 +9,15 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    @ExceptionHandler(org.springframework.dao.DataAccessException.class)
+    ResponseEntity<ApiError> database(org.springframework.dao.DataAccessException e, jakarta.servlet.http.HttpServletRequest request) {
+        // Log the path, exception type and SQL state, never the request body, token or credentials.
+        Throwable cause = e.getMostSpecificCause();
+        String sqlState = cause instanceof java.sql.SQLException sql ? sql.getSQLState() : "n/a";
+        LOG.error("Database operation failed: method={}, path={}, exception={}, SQLSTATE={}", request.getMethod(), request.getRequestURI(), e.getClass().getSimpleName(), sqlState);
+        return ResponseEntity.status(500).body(ApiError.of(500, "DATABASE_ERROR", "No se pudo consultar la base de datos. Revisa la migración y los registros de Render.", Map.of()));
+    }
     @ExceptionHandler(ApiException.class) ResponseEntity<ApiError> api(ApiException e) { return ResponseEntity.status(e.getStatus()).body(ApiError.of(e.getStatus().value(), e.getCode(), e.getMessage(), Map.of())); }
     @ExceptionHandler(MethodArgumentNotValidException.class) ResponseEntity<ApiError> validation(MethodArgumentNotValidException e) {
         Map<String, String> fields = new LinkedHashMap<>(); e.getBindingResult().getFieldErrors().forEach(err -> fields.putIfAbsent(err.getField(), err.getDefaultMessage()));
