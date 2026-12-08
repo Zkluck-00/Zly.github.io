@@ -12,3 +12,6 @@ export const adminGuard: CanActivateFn = () => {
   if (auth.authenticated && auth.isAdmin) return true;
   return router.createUrlTree(['/app']);
 };
+
+export const sellGuard:CanActivateFn=()=>{const auth=inject(AuthService);return auth.authenticated&&auth.canSell?true:inject(Router).createUrlTree(['/app']);};
+export const stockGuard:CanActivateFn=()=>{const auth=inject(AuthService);return auth.authenticated&&auth.canStock?true:inject(Router).createUrlTree(['/app']);};

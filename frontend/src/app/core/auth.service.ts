@@ -13,6 +13,9 @@ export class AuthService {
   user = signal<UserView | null>(this.readUser());
   get token(): string | null { return localStorage.getItem(TOKEN_KEY); }
   get authenticated(): boolean { return !!this.token && !!this.user(); }
+  get isWarehouse():boolean {return this.user()?.role==='WAREHOUSE';}
+  get canStock():boolean {return this.isAdmin||this.isWarehouse;}
+  get canSell():boolean {return this.isAdmin||this.user()?.role==='SELLER';}
   get isAdmin(): boolean { return this.user()?.role === 'ADMIN'; }
   async login(email: string, password: string): Promise<void> {
     const response = await firstValueFrom(this.api.login(email, password));

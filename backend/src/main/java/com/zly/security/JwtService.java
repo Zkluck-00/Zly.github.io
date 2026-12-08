@@ -18,9 +18,9 @@ public class JwtService {
     private final ObjectMapper mapper;
 
     public JwtService(Environment env, ObjectMapper mapper) {
-        this.secret = env.getProperty("security.jwt.secret", "local-zly-secret-change-this-to-at-least-32-characters")
+        this.secret = env.getProperty("security.jwt.secret", "")
                 .getBytes(StandardCharsets.UTF_8);
-        if (secret.length < 32)
+        if (secret.length < 32 || new String(secret, StandardCharsets.UTF_8).equals("local-zly-secret-change-this-to-at-least-32-characters"))
             throw new IllegalStateException("JWT_SECRET debe tener al menos 32 caracteres.");
         this.expirationMs = env.getProperty("security.jwt.expiration-ms", Long.class, 43_200_000L);
         this.mapper = mapper;
