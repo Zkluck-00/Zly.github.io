@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { ConfigService } from '../core/config.service';
 import { MoneyPipe } from '../core/money.pipe';
+import { BusinessApi } from '../business/business-api';
 import { Sale } from '../core/models';
 import { PAYMENT_NAMES, RECEIPT_NOTICE, ReceiptFormat, receiptDate, receiptFolio, receiptPayments } from './receipt-format';
 import { ReceiptDocument, downloadReceipt, printReceipt, renderReceipt } from './receipt-document';
@@ -21,9 +22,10 @@ import { ReceiptDocument, downloadReceipt, printReceipt, renderReceipt } from '.
     <div class="receipt-layout">
       <aside class="panel receipt-controls">
         <span class="eyebrow">{{ folio(current.id) }}</span>
-        <h2>{{ current.paymentConfirmed ? 'Venta registrada' : 'Pago pendiente' }}</h2>
+        <h2>{{ (current.refundedTotal||0)>=current.total?'Venta devuelta':(current.refundedTotal||0)>0?'Devolución parcial':current.paymentConfirmed ? 'Venta registrada' : 'Pago pendiente' }}</h2>
         <p class="muted">{{ date(current.soldAt) }} · Hora de Perú</p>
-        <div class="receipt-total"><span>{{ current.paymentConfirmed ? 'Total pagado' : 'Total de venta' }}</span><strong>{{ current.total | money }}</strong></div>
+        <div class="receipt-total"><span>{{ current.refundedTotal ? 'Total original' : current.paymentConfirmed ? 'Total pagado' : 'Total de venta' }}</span><strong>{{ current.total | money }}</strong></div>
+        @if(current.refundedTotal){<div class="receipt-refunded"><strong>Reembolsado: {{current.refundedTotal|money}}</strong><p>Neto de la venta: {{(current.total-current.refundedTotal)|money}}</p></div>}
         <h3>Formato del documento</h3>
         <div class="receipt-format-options" role="group" aria-label="Formato del comprobante">
           <button class="receipt-format" type="button" [class.selected]="format==='a4'" [attr.aria-pressed]="format==='a4'" (click)="selectFormat('a4')"><span class="receipt-paper-icon" aria-hidden="true">A4</span><span><strong>Hoja A4</strong><small>210 × 297 mm</small></span></button>
@@ -54,8 +56,8 @@ import { ReceiptDocument, downloadReceipt, printReceipt, renderReceipt } from '.
         }
         <details class="receipt-text-details"><summary>Consultar datos del comprobante en texto</summary>
           <p><strong>Cliente:</strong> {{ current.customerName || 'Público general' }}<br><strong>Documento:</strong> {{ current.customerDocumentType && current.customerDocumentNumber ? current.customerDocumentType + ' ' + current.customerDocumentNumber : 'No consignado' }}<br><strong>Vendedor:</strong> {{ current.sellerName }}</p>
-          <div class="table-wrap"><table><thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Importe</th></tr></thead><tbody>@for (item of current.items; track item.productId) { <tr><td>{{ item.productName }}</td><td>{{ item.quantity }}</td><td>{{ item.unitPrice | money }}</td><td>{{ item.subtotal | money }}</td></tr> }</tbody></table></div>
-          <p><strong>Medios de pago:</strong></p><ul>@for (payment of payments(current); track payment.paymentMethod) { <li>{{ paymentNames[payment.paymentMethod] }}: {{ payment.amount | money }}</li> }</ul><p><strong>Total:</strong> {{ current.total | money }}</p>
+          <div class="table-wrap"><table><thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Descuento</th><th>Importe</th></tr></thead><tbody>@for (item of current.items; track item.productId) { <tr><td>{{ item.productName }}</td><td>{{ item.quantity }}</td><td>{{ item.unitPrice | money }}</td><td>{{ (item.discount||0) | money }}</td><td>{{ item.subtotal | money }}</td></tr> }</tbody></table></div>
+          <p><strong>Medios de pago:</strong></p><ul>@for (payment of payments(current); track payment.paymentMethod) { <li>{{ paymentNames[payment.paymentMethod] }}: {{ payment.amount | money }}</li> }</ul><p><strong>Total original:</strong> {{ current.total | money }}</p>@if(current.cashReceived!=null&&current.cashReceived>0){<p>Efectivo recibido: {{current.cashReceived|money}} · Vuelto: {{(current.cashChange||0)|money}}</p>}@if(current.refundedTotal){<p>Reembolsado: {{current.refundedTotal|money}} · Neto: {{(current.total-current.refundedTotal)|money}}</p>}
         </details>
       </section>
     </div>
@@ -64,6 +66,7 @@ import { ReceiptDocument, downloadReceipt, printReceipt, renderReceipt } from '.
 })
 export class ReceiptComponent implements OnInit {
   private api = inject(ApiService);
+  private biz = inject(BusinessApi);
   private config = inject(ConfigService);
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
@@ -92,16 +95,12 @@ export class ReceiptComponent implements OnInit {
     const ticket = ++this.generation;
     this.sale = null; this.document = null; this.loadError = ''; this.actionError = ''; this.rendering = false; this.loading = true;
     if (!/^\d+$/.test(raw) || !Number.isSafeInteger(id) || id < 1) { this.loading = false; this.loadError = 'El folio de la venta no es válido.'; return; }
-    // Use the existing API. The backend already filters sales by the authenticated seller.
-    this.api.sales().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: sales => {
+    this.api.sale(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: found => {
         if (this.destroyed || ticket !== this.generation) return;
-        this.loading = false;
-        const found = sales.find(sale => sale.id === id);
-        if (!found) { this.loadError = 'No se encontró la venta o no tienes permiso para consultar este comprobante.'; return; }
-        this.sale = found; void this.prepare();
+        this.loading = false; this.sale = found; void this.prepare();
       },
-      error: () => { if (!this.destroyed && ticket === this.generation) { this.loading = false; this.loadError = 'No se pudo cargar la venta. Verifica la conexión e inténtalo nuevamente.'; } }
+      error: () => { if (!this.destroyed && ticket === this.generation) { this.loading = false; this.loadError = 'No se encontró la venta o no tienes permiso para consultar este comprobante.'; } }
     });
   }
   selectFormat(format: ReceiptFormat): void {
@@ -113,7 +112,10 @@ export class ReceiptComponent implements OnInit {
     const ticket = ++this.generation;
     this.document = null; this.actionError = ''; this.rendering = true;
     try {
-      const result = await renderReceipt(this.sale, this.config.receiptBusiness, this.config.currencyCode, this.format);
+      const base=this.config.receiptBusiness;
+      let business=base;
+      try{const cfg=await this.biz.get('settings');business={name:cfg.business_name||base.name,legalName:cfg.legal_name??base.legalName,ruc:cfg.ruc??base.ruc,address:cfg.address??base.address,phone:cfg.phone??base.phone,email:cfg.email??base.email,logoPath:cfg.logo_path??base.logoPath};}catch{/* conserva configuración de despliegue si no se puede consultar */}
+      const result = await renderReceipt(this.sale, business, this.config.currencyCode, this.format);
       if (!this.destroyed && ticket === this.generation) this.document = result;
     } catch {
       if (!this.destroyed && ticket === this.generation) this.actionError = 'No se pudo generar el comprobante. Intenta nuevamente.';

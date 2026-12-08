@@ -6,7 +6,8 @@
     "start": "node scripts/generate-config.mjs && ng serve",
     "build": "node scripts/generate-config.mjs && ng build --configuration production",
     "build:local": "node scripts/generate-config.mjs && ng build",
-    "test:receipt": "node scripts/test-receipt.mjs"
+    "test:receipt": "node scripts/test-receipt.mjs",
+    "test:business": "node scripts/test-business.mjs"
   },
   "dependencies": {
     "@angular/common": "^20.3.0",

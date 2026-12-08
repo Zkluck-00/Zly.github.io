@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.time.*;
 
 @RestController @RequestMapping("/api/dashboard")
+@org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN','SELLER')")
 public class DashboardController {
     private final ProductRepository products; private final SaleRepository sales;
     public DashboardController(ProductRepository products, SaleRepository sales) { this.products = products; this.sales = sales; }
@@ -19,7 +20,7 @@ public class DashboardController {
         long todayCount = sales.salesCountBetween(sellerId, dayStart, dayEnd);
         BigDecimal todayRevenue = sales.revenueBetween(sellerId, dayStart, dayEnd).setScale(2);
         BigDecimal avg = todayCount == 0 ? BigDecimal.ZERO.setScale(2) : todayRevenue.divide(BigDecimal.valueOf(todayCount), 2, java.math.RoundingMode.HALF_UP);
-        return new SaleDtos.Dashboard(products.countByActiveTrue(), products.countByActiveTrueAndStockLessThanEqual(5), sales.salesCount(sellerId), sales.revenue(sellerId).setScale(2),
+        return new SaleDtos.Dashboard(products.countByActiveTrue(), products.countLowStock(), sales.salesCount(sellerId), sales.revenue(sellerId).setScale(2),
                 todayCount, todayRevenue, sales.salesCountBetween(sellerId, monthStart, dayEnd), sales.revenueBetween(sellerId, monthStart, dayEnd).setScale(2), avg);
     }
 }

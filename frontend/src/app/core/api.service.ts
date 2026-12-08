@@ -20,10 +20,12 @@ export class ApiService {
   suggestSku() { return this.http.get<{sku:string}>(this.base + '/products/next-sku'); }
   updateProduct(id: number, body: Partial<Product>) { return this.http.put<Product>(this.base + '/products/' + id, body); }
   deactivateProduct(id: number) { return this.http.delete<void>(this.base + '/products/' + id); }
-  sales() { return this.http.get<Sale[]>(this.base + '/sales'); }
-  createSale(body: {customerName: string | null; customerDocumentType: CustomerDocumentType | null; customerDocumentNumber: string | null; payments: SalePayment[]; paymentMethod: PaymentMethod; paymentConfirmed: boolean; items: {productId: number; quantity: number}[]}) { return this.http.post<Sale>(this.base + '/sales', body); }
+  sales(page=0) { return this.http.get<Sale[]>(this.base + '/sales',{params:new HttpParams().set('page',page)}); }
+  sale(id:number){return this.http.get<Sale>(this.base+'/sales/'+id);}
+  activateProduct(id:number){return this.http.patch<Product>(this.base+'/products/'+id+'/activate',{});}
+  createSale(body: {customerName: string | null; customerDocumentType: CustomerDocumentType | null; customerDocumentNumber: string | null; payments: SalePayment[]; paymentMethod: PaymentMethod; paymentConfirmed: boolean; items: {productId: number; quantity: number;discountPercent?:number}[];requestKey?:string;discountPercent?:number;cashReceived?:number|null;quoteId?:number|null}) { return this.http.post<Sale>(this.base + '/sales', body); }
   users() { return this.http.get<UserView[]>(this.base + '/users'); }
-  createSeller(body: {name: string; email: string; password: string}) { return this.http.post<UserView>(this.base + '/users', body); }
-  updateSeller(id: number, body: {name: string; email: string; password: string | null}) { return this.http.put<UserView>(this.base + '/users/' + id, body); }
+  createSeller(body: {name: string; email: string; password: string;role?:string}) { return this.http.post<UserView>(this.base + '/users', body); }
+  updateSeller(id: number, body: {name: string; email: string; password: string | null;role?:string}) { return this.http.put<UserView>(this.base + '/users/' + id, body); }
   setSellerEnabled(id: number, enabled: boolean) { return this.http.patch<UserView>(this.base + '/users/' + id + '/enabled', {enabled}); }
 }

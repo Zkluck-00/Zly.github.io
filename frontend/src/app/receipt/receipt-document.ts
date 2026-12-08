@@ -19,12 +19,13 @@ function canvasPage(width: number, height: number): DraftPage {
   return { canvas, ctx };
 }
 async function businessLogo(path: string): Promise<HTMLImageElement | null> {
-  if (!path || !/^\/[A-Za-z0-9/_\-.]+\.(png|jpe?g|webp)$/i.test(path) || path.startsWith('//')) return null;
+  if (!path || !( /^\/[A-Za-z0-9/_\-.]+\.(png|jpe?g|webp)$/i.test(path) && !path.startsWith('//') || /^https:\/\/[^\s]+$/i.test(path))) return null;
   return new Promise(resolve => {
     const img = new Image();
     const timer = window.setTimeout(() => resolve(null), 4000);
     img.onload = () => { window.clearTimeout(timer); resolve(img); };
     img.onerror = () => { window.clearTimeout(timer); resolve(null); };
+    if(path.startsWith('https://')) img.crossOrigin='anonymous';
     img.src = path;
   });
 }
@@ -45,6 +46,8 @@ export async function renderReceipt(sale: Sale, business: ReceiptBusiness, curre
   const footerReserve = thermal ? 70 : 58;
   const bottom = height - margin - footerReserve;
   const folio = receiptFolio(sale.id);
+  const refunded=Number(sale.refundedTotal||0);
+  const paymentStatus=refunded>=sale.total&&refunded>0?'Venta devuelta totalmente':refunded>0?'Venta con devolución parcial':sale.paymentConfirmed?'Pago registrado':'Pago pendiente';
   const money = (n: number) => receiptMoney(n, currency);
   const logo = thermal ? null : await businessLogo(business.logoPath);
   const drafts: DraftPage[] = [];
@@ -110,7 +113,7 @@ export async function renderReceipt(sale: Sale, business: ReceiptBusiness, curre
         y = Math.max(y + mark, brandY) + 17;
         rect(margin, y, contentWidth, 49, '#eaf2f5');
         text('COMPROBANTE INTERNO DE VENTA', margin + 12, y + 9, 10, true, accent);
-        text(sale.paymentConfirmed ? 'Pago registrado' : 'Pago pendiente', margin + 12, y + 27, 10, false, muted);
+        text(paymentStatus, margin + 12, y + 27, 10, false, muted);
         text(folio, right - 12, y + 15, 21, true, ink, 'right', 195); y += 64;
       } else {
         y += paragraph(business.name, margin, y, contentWidth, 14, true, ink, 18);
@@ -125,7 +128,7 @@ export async function renderReceipt(sale: Sale, business: ReceiptBusiness, curre
       if (thermal) {
         for (const [label, value] of fields) y += paragraph(`${label}: ${value}`, margin, y, contentWidth, font, false, ink, lineH);
         y += 5; rule(y); y += 11;
-        text(sale.paymentConfirmed ? 'Pago registrado' : 'Pago pendiente', margin, y, font, true); y += 17;
+        text(paymentStatus, margin, y, font, true); y += 17;
       } else {
         const gap = 20; const col = (contentWidth - gap) / 2;
         for (let index = 0; index < fields.length; index += 2) {
@@ -157,7 +160,8 @@ export async function renderReceipt(sale: Sale, business: ReceiptBusiness, curre
   start(true); tableHead();
   for (const item of sale.items) {
     const descriptionWidth = thermal ? contentWidth : contentWidth * .45;
-    const lines = wrap(item.productName, descriptionWidth, font, thermal);
+    const note=[item.unit ? item.unit : '',item.discount ? 'Descuento '+money(item.discount) : ''].filter(Boolean).join(' · ');
+    const lines = wrap(item.productName+(note?' — '+note:''), descriptionWidth, font, thermal);
     const rowHeight = lines.length * lineH + (thermal ? 21 : 13);
     if (y + rowHeight > bottom) { start(false); tableHead(); }
     if (thermal) {
@@ -177,20 +181,26 @@ export async function renderReceipt(sale: Sale, business: ReceiptBusiness, curre
   const payments = receiptPayments(sale);
   const words = `SON: ${amountInWords(sale.total, currency)}.`;
   const wordsHeight = wrap(words, contentWidth - (thermal ? 0 : 24), thermal ? 8 : 9, true).length * (thermal ? 11 : 13);
-  const summaryHeight = (thermal ? 100 : 125) + payments.length * (thermal ? 15 : 18) + wordsHeight;
+  const discountTotal = Math.round(sale.items.reduce((n,i)=>n+Number(i.discount||0),0)*100)/100;
+  const extras: [string,number][]=[];
+  if(discountTotal>0){extras.push(['Subtotal antes de descuentos',sale.total+discountTotal],['Descuentos',discountTotal]);}
+  if(Number(sale.cashReceived||0)>0){extras.push(['Efectivo recibido',Number(sale.cashReceived)],['Vuelto',Number(sale.cashChange||0)]);}
+  if(refunded>0){extras.push(['Reembolsado',refunded],['Importe neto',Math.round((sale.total-refunded)*100)/100]);}
+  const summaryHeight = (thermal ? 100 : 125) + (payments.length+extras.length) * (thermal ? 15 : 18) + wordsHeight;
   if (y + summaryHeight > bottom) start(false);
   y += thermal ? 8 : 16;
   section('RESUMEN Y MEDIOS DE PAGO');
-  const count = sale.items.reduce((total, item) => total + item.quantity, 0);
-  text('Unidades vendidas', margin, y, font, false, muted); text(String(count), right, y, font, true, ink, 'right'); y += thermal ? 16 : 19;
+  const count = sale.items.length;
+  text('Líneas de productos', margin, y, font, false, muted); text(String(count), right, y, font, true, ink, 'right'); y += thermal ? 16 : 19;
   for (const payment of payments) {
     text(PAYMENT_NAMES[payment.paymentMethod] || 'Otro', margin, y, font, false, ink);
     text(money(payment.amount), right, y, font, true, ink, 'right', contentWidth * .52); y += thermal ? 15 : 18;
   }
+  for(const [label,value] of extras){text(label,margin,y,font,false,muted,'left',contentWidth*.63);text(money(value),right,y,font,true,ink,'right',contentWidth*.36);y+=thermal?15:18;}
   y += 4;
   if (!thermal) rect(margin, y, contentWidth, 39 + wordsHeight, '#eaf2f5');
   else { rule(y); }
-  const totalLabel = sale.paymentConfirmed ? 'TOTAL PAGADO' : 'TOTAL DE VENTA';
+  const totalLabel = refunded>0?'TOTAL ORIGINAL':sale.paymentConfirmed ? 'TOTAL PAGADO' : 'TOTAL DE VENTA';
   const inner = thermal ? 0 : 12;
   text(totalLabel, margin + inner, y + 9, thermal ? 9 : 12, true, accent);
   text(money(sale.total), right - inner, y + 6, thermal ? 12 : 20, true, ink, 'right', contentWidth * .53);

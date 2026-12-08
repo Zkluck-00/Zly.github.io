@@ -18,6 +18,13 @@ public class Sale {
     @Enumerated(EnumType.STRING) @Column(name = "payment_method", nullable = false, length = 30) private PaymentMethod paymentMethod;
     @Column(name = "payment_confirmed", nullable = false) private boolean paymentConfirmed = true;
     @Column(nullable = false, precision = 12, scale = 2) private BigDecimal total;
+    @Column(name="cash_session_id") private Long cashSessionId;
+    @Column(name="quote_id") private Long quoteId;
+    @Column(name="request_key",length=80) private String requestKey;
+    @Column(name="request_hash",length=64) private String requestHash;
+    @Column(name="refunded_total",nullable=false,precision=12,scale=2) private BigDecimal refundedTotal=BigDecimal.ZERO;
+    @Column(name="cash_received",precision=12,scale=2) private BigDecimal cashReceived;
+    @Column(name="cash_change",precision=12,scale=2) private BigDecimal cashChange;
     @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true) private List<SaleItem> items = new ArrayList<>();
     @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id ASC") private List<SalePayment> payments = new ArrayList<>();
@@ -32,4 +39,11 @@ public class Sale {
     public boolean isPaymentConfirmed() { return paymentConfirmed; } public void setPaymentConfirmed(boolean confirmed) { this.paymentConfirmed = confirmed; }
     public BigDecimal getTotal() { return total; } public void setTotal(BigDecimal total) { this.total = total; } public List<SaleItem> getItems() { return items; }
     public List<SalePayment> getPayments() { return payments; }
+    public Long getCashSessionId(){return cashSessionId;} public void setCashSessionId(Long value){cashSessionId=value;}
+    public Long getQuoteId(){return quoteId;} public void setQuoteId(Long value){quoteId=value;}
+    public String getRequestKey(){return requestKey;} public void setRequestKey(String value){requestKey=value;}
+    public String getRequestHash(){return requestHash;} public void setRequestHash(String value){requestHash=value;}
+    public BigDecimal getRefundedTotal(){return refundedTotal;}
+    public BigDecimal getCashReceived(){return cashReceived;} public void setCashReceived(BigDecimal value){cashReceived=value;}
+    public BigDecimal getCashChange(){return cashChange;} public void setCashChange(BigDecimal value){cashChange=value;}
 }
