@@ -2,6 +2,10 @@
 
 Angular 20 + Spring Boot + PostgreSQL/Neon. Despliegue: Vercel y Render.
 
+## Parche de sesion
+
+[Correccion del cierre inesperado de sesion](docs/CORRECCION_SESION.md). Sobre Gestion Integral ya migrada, no requiere ejecutar SQL adicional.
+
 ## Nueva version: gestion integral
 
 Conserva el comprobante profesional e incorpora caja, Kardex, POS avanzado, clientes, cotizaciones, proveedores, compras, devoluciones, reportes, configuracion, roles y auditoria.

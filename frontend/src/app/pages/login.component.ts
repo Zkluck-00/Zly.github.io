@@ -15,13 +15,13 @@ import { AuthService } from '../core/auth.service';
       <label>Correo electrónico<input type="email" formControlName="email" placeholder="nombre@ferreteria.com" autocomplete="username"></label>
       @if (form.controls.email.touched && form.controls.email.invalid) { <small class="field-error">Escribe un correo válido.</small> }
       <label>Contraseña<input type="password" formControlName="password" placeholder="Tu contraseña" autocomplete="current-password"></label>
-      @if (error) { <div class="error-banner">{{ error }}</div> }
+      @if (error || auth.sessionNotice()) { <div class="error-banner">{{ error || auth.sessionNotice() }}</div> }
       <button class="button button-primary login-button" [disabled]="form.invalid || busy">{{ busy ? 'Ingresando…' : 'Ingresar al sistema' }} <span>→</span></button>
       <div class="login-hint">¿Necesitas acceso? Solicita tus credenciales al administrador.</div>
     </form></section>
   </main>`})
 export class LoginComponent {
-  private fb=inject(FormBuilder).nonNullable; private auth=inject(AuthService); private router=inject(Router);
+  private fb=inject(FormBuilder).nonNullable; auth=inject(AuthService); private router=inject(Router);
   form=this.fb.group({email:['',[Validators.required,Validators.email]],password:['',Validators.required]}); error=''; busy=false;
   async submit(){ if(this.form.invalid)return; this.busy=true;this.error='';try{const v=this.form.getRawValue();await this.auth.login(v.email,v.password);await this.router.navigateByUrl('/app');}catch(e:any){this.error=e?.error?.message||'No se pudo iniciar sesión. Revisa tus datos.';}finally{this.busy=false;} }
 }
